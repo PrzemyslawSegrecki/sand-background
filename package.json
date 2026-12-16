@@ -1,0 +1,37 @@
+{
+  "name": "sand-background",
+  "version": "1.0.0",
+  "description": "Animated background of twinkling sand grains on canvas: dark and light themes, wind gusts and swirls, zero dependencies.",
+  "type": "module",
+  "main": "src/sand-background.js",
+  "module": "src/sand-background.js",
+  "exports": {
+    ".": "./src/sand-background.js"
+  },
+  "files": [
+    "src"
+  ],
+  "sideEffects": false,
+  "keywords": [
+    "background",
+    "canvas",
+    "animation",
+    "particles",
+    "sand",
+    "grain",
+    "wind",
+    "dark-mode",
+    "web-design",
+    "zero-dependency"
+  ],
+  "author": "Przemysław Segrecki",
+  "license": "MIT",
+  "homepage": "https://przemyslawsegrecki.github.io/sand-background/demo/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/PrzemyslawSegrecki/sand-background.git"
+  },
+  "bugs": {
+    "url": "https://github.com/PrzemyslawSegrecki/sand-background/issues"
+  }
+}

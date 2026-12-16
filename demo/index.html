@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>sand-background — configurator</title>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<meta name="description" content="An animated background of twinkling sand grains for your website. Configure it live and copy the code.">
+<meta property="og:title" content="sand-background — animated sand-grain background for the web">
+<meta property="og:description" content="Dark and light themes, wind gusts and swirls, zero dependencies. Configure it live and copy the code.">
+<meta property="og:image" content="https://przemyslawsegrecki.github.io/sand-background/assets/social-preview.png">
+<meta property="og:url" content="https://przemyslawsegrecki.github.io/sand-background/demo/">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  :root { --text: #f3e6c8; --muted: #c9b893; --panel: rgba(20, 13, 2, .74); --line: rgba(243, 230, 200, .18); --accent: #ffc23c; }
+  body.light { --text: #2b1d05; --muted: #6b5530; --panel: rgba(255, 250, 238, .78); --line: rgba(43, 29, 5, .18); --accent: #9a5f06; }
+
+  html { transition: background-color .4s; }
+  body { margin: 0; font: 14px/1.5 system-ui, sans-serif; color: var(--text); transition: color .4s; }
+  * { box-sizing: border-box; }
+
+  /* Layout: narrow columns and wide margins, so the background shows */
+  .layout { display: grid; grid-template-columns: minmax(0, 540px) 290px; justify-content: space-between;
+            gap: 6vw; max-width: 1140px; margin: 0 auto; padding: 14vh 9vw; align-items: start; }
+  @media (max-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr); padding: 8vh 6vw; } }
+
+  .header { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 6px; }
+  h1 { margin: 0; font-size: 24px; }
+  h2 { margin: 32px 0 10px; font-size: 17px; }
+  h3 { margin: 0 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+  p, li { color: var(--text); }
+  a { color: var(--accent); }
+  code { font: 12px/1.4 ui-monospace, Consolas, monospace; }
+  :not(pre) > code { padding: 1px 4px; border-radius: 4px; background: var(--line); }
+  ol { padding-left: 20px; margin: 0; } ol li { margin-bottom: 10px; }
+
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+          padding: 16px; backdrop-filter: blur(6px); }
+
+  /* Settings panel */
+  .panel { position: sticky; top: 14vh; max-height: 72vh; overflow: auto; padding: 14px; }
+  @media (max-width: 900px) { .panel { position: static; max-height: none; } }
+  .group { padding: 10px 0; border-top: 1px solid var(--line); }
+  .group:first-of-type { border-top: 0; padding-top: 0; }
+  .field { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; align-items: center; margin: 5px 0; }
+  .field label { font-size: 12px; }
+  .field output { font: 11px ui-monospace, Consolas, monospace; color: var(--muted); }
+  .field input[type=range] { grid-column: 1 / -1; width: 100%; height: 16px; margin: 0; accent-color: var(--accent); }
+  .field input[type=color] { width: 38px; height: 24px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: none; }
+  .field input[type=number], .field input[type=text], .field select { font: inherit; font-size: 12px; padding: 3px 6px;
+            border-radius: 6px; border: 1px solid var(--line); background: transparent; color: inherit; }
+  .field input[type=number] { width: 70px; }
+  .field input[type=text] { width: 100%; grid-column: 1 / -1; margin-top: 3px; }
+  .field select { background: var(--panel); }
+  .field.check { grid-template-columns: auto 1fr; }
+
+  .row { display: flex; gap: 6px; flex-wrap: wrap; }
+  button, .button { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 8px; border: 1px solid currentColor;
+           background: transparent; color: inherit; cursor: pointer; text-decoration: none; display: inline-block; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #1a1000; }
+  .seg { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg button { border: 0; border-radius: 0; flex: 1; padding: 5px 10px; }
+  .seg button[aria-pressed=true] { background: var(--accent); color: #1a1000; }
+
+  /* Kod */
+  pre { margin: 0; padding: 12px; overflow: auto; border-radius: 8px; background: #1d1407; color: #f3e6c8; max-height: 300px; }
+  li pre { margin: 6px 0; }
+  .code-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 12px; }
+  .hint { font-size: 12px; color: var(--muted); }
+  textarea { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--line); resize: vertical;
+             background: #1d1407; color: #f3e6c8; font: 12px/1.4 ui-monospace, Consolas, monospace; }
+  .hint.error { color: #e0533d; }
+  body.light .hint.error { color: #b3261e; }
+</style>
+</head>
+<body>
+<div class="layout">
+
+  <main>
+    <div class="header">
+      <h1>sand-background</h1>
+      <div class="seg" id="lang" role="group" aria-label="Language">
+        <button data-lang="en">EN</button>
+        <button data-lang="pl">PL</button>
+      </div>
+    </div>
+    <p data-i18n="intro"></p>
+
+    <h2 data-i18n="configTitle"></h2>
+    <div class="card">
+      <div class="code-head">
+        <span class="hint" data-i18n="configHint"></span>
+        <button class="primary" id="copy" data-i18n="copy"></button>
+      </div>
+      <pre><code id="output"></code></pre>
+    </div>
+
+    <h2 data-i18n="importTitle"></h2>
+    <div class="card">
+      <p class="hint" style="margin-top:0" data-i18n="importHint"></p>
+      <textarea id="import-text" rows="6" spellcheck="false" placeholder="createSandBackground({ theme: 'light', density: 0.005 })"></textarea>
+      <div class="row" style="margin-top:8px; align-items:center">
+        <button class="primary" id="import" data-i18n="importButton"></button>
+        <span class="hint" id="import-status" role="status"></span>
+      </div>
+    </div>
+
+    <h2 data-i18n="installTitle"></h2>
+    <div class="card">
+      <ol>
+        <li data-i18n="install1"></li>
+        <li data-i18n="install2"></li>
+        <li data-i18n="install3"></li>
+        <li>
+          <span data-i18n="install4a"></span>
+          <pre><code data-i18n="install4code"></code></pre>
+          <span data-i18n="install4b"></span>
+          <pre><code>const dark = matchMedia('(prefers-color-scheme: dark)');
+sand.setTheme(dark.matches ? 'dark' : 'light');
+dark.addEventListener('change', (e) =&gt; sand.setTheme(e.matches ? 'dark' : 'light'));</code></pre>
+        </li>
+      </ol>
+      <p class="hint" data-i18n="installNote"></p>
+      <p class="hint" style="margin-bottom:0" data-i18n="exampleLink"></p>
+    </div>
+  </main>
+
+  <aside class="card panel" id="panel">
+    <div class="group">
+      <h3 data-i18n="themeTitle"></h3>
+      <div class="seg" id="themes"></div>
+      <p class="hint" style="margin:6px 0 0" data-i18n="themeHint"></p>
+      <div id="theme-fields"></div>
+    </div>
+    <div id="fields"></div>
+    <div class="group">
+      <h3 data-i18n="fileTitle"></h3>
+      <div class="field">
+        <label for="path" data-i18n="path"></label>
+        <input type="text" id="path" value="/js/sand-background.js">
+      </div>
+    </div>
+    <div class="group row">
+      <button id="pause"></button>
+      <button id="reset" data-i18n="reset"></button>
+    </div>
+  </aside>
+
+</div>
+
+<script type="module">
+  import { createSandBackground, DEFAULTS } from '../src/sand-background.js';
+
+  /* ====================================================================
+   * TŁUMACZENIA — wszystkie teksty strony. Nowy język = nowy klucz obok `en` i `pl`.
+   * ================================================================== */
+  const I18N = {
+    en: {
+      title: 'sand-background — configurator',
+      intro: 'An animated background of twinkling sand grains. Adjust it with the panel on the right: changes show up live on this page. Below you will find ready-to-paste code for your site.',
+      configTitle: 'Your configuration',
+      configHint: 'The code contains only the settings that differ from the defaults.',
+      copy: 'Copy code', copied: 'Copied', selected: 'Selected: press Ctrl+C',
+      importTitle: 'Load your configuration',
+      importHint: 'Paste code you copied from this page earlier, just the <code>createSandBackground({ ... })</code> call, or the settings object alone (JSON works too). The panel will follow it, and missing settings get their default values.',
+      importButton: 'Load',
+      importOk: 'Loaded. The panel and the background now show your configuration.',
+      importWarn: (list) => `Loaded with notes: ${list}.`,
+      installTitle: 'Install on your site',
+      install1: 'Download the library file: <a class="button" href="../src/sand-background.js" download>Download sand-background.js</a><br>Upload it to your server, e.g. to the <code>/js/</code> folder. If you put it somewhere else, enter the path in the “File path” field in the settings panel. The code above updates automatically.<br>You can also skip the download and enter the CDN address as the path: <code>https://cdn.jsdelivr.net/npm/sand-background@1/src/sand-background.js</code>',
+      install2: 'Copy the code from “Your configuration” and paste it into your page right before <code>&lt;/body&gt;</code>. The library adds the background beneath the page content by itself.',
+      install3: 'Remove the background from <code>&lt;body&gt;</code> and from the main full-screen containers. The library sets the background colour on <code>&lt;html&gt;</code>, and the grains sit beneath the content (<code>z-index: -1</code>). Any element with its own background will cover them.',
+      install4a: 'Done. If your site has a light/dark mode switch, call this from it:',
+      install4code: "sand.setTheme('light'); // or 'dark'",
+      install4b: 'To make the background follow the system setting, add this below the code:',
+      installNote: 'The code uses <code>&lt;script type="module"&gt;</code>, so the page must be served over http/https, not opened straight from disk (<code>file://</code>).',
+      exampleLink: 'A complete page with the background already added: <a href="example.html">example.html</a>.',
+      themeTitle: 'Theme', themeHint: 'The colours below apply to the selected theme. Set up both variants.',
+      themeDark: 'Dark', themeLight: 'Light',
+      fileTitle: 'File', path: 'File path',
+      pause: 'Pause', resume: 'Resume', reset: 'Reset to defaults',
+      groupGrains: 'Grains', groupMotion: 'Motion', groupAdvanced: 'Advanced',
+      background: 'Background colour', grain: 'Grain colour', themeOpacity: 'Grain opacity multiplier',
+      density: 'Density',
+      smallMin: 'Small: min size (px)', smallMax: 'Small: max size (px)',
+      largeMin: 'Large: min size (px)', largeMax: 'Large: max size (px)',
+      largeChance: 'Share of large grains',
+      shape: 'Shape', shapeSquare: 'Squares (fastest)', shapeRound: 'Circles', shapeAuto: 'Round only when large',
+      roundFrom: 'Round from size (px), for “Round only when large”',
+      opacityMin: 'Opacity: minimum', opacityRange: 'Opacity: range',
+      bottomBias: 'Gather at the bottom (1 = even)',
+      flickerMin: 'Flicker: darkest', flickerSpeedMin: 'Flicker: min speed', flickerSpeedMax: 'Flicker: max speed',
+      windX: 'Wind, horizontal (px/frame)', windY: 'Wind, vertical (px/frame)', windJitter: 'Randomness of motion',
+      motion: 'Motion type', motionDrift: 'Random drift', motionGusts: 'Wind gusts (groups)', motionStorm: 'Colliding gusts and swirls',
+      swirlCount: 'Swirls: how many', swirlRadius: 'Swirls: radius (px)', swirlStrength: 'Swirls: spin speed (px/frame)', swirlLifeMin: 'Swirls: life min (s)', swirlLifeMax: 'Swirls: life max (s)',
+      gustStrength: 'Gusts: strength (px/frame)', gustSize: 'Gusts: length (px)', gustSpeed: 'Gusts: travel speed (px/s)', gustSway: 'Gusts: slant',
+      lifeMin: 'Grain life: min (s)', lifeMax: 'Grain life: max (s)',
+      maxPixelRatio: 'Pixel density limit', zIndex: 'Layer (z-index)',
+      setPageBackground: 'Set the background colour on <html>',
+      respectReducedMotion: 'Stay still with “reduce motion”',
+      errEmpty: 'The field is empty.',
+      errNotFound: 'Could not find a settings object { ... }.',
+      errUnclosed: 'The settings object is not closed: “}” is missing.',
+      errSyntax: 'Could not read this. Check the brackets, commas and quotes.',
+      wType: ({ path }) => `${path}: wrong type, keeping the default`,
+      wArray: ({ path, n }) => `${path}: expected ${n} numbers, keeping the default`,
+      wNaN: ({ path }) => `${path}: not a number, keeping the default`,
+      wUnknown: ({ path }) => `${path}: unknown setting, skipped`,
+      wThemes: () => 'themes: wrong type, keeping the default themes',
+      wBackground: ({ name, value }) => `themes.${name}.background: use a #rrggbb colour, keeping ${value}`,
+      wGrain: ({ name }) => `themes.${name}.grain: use [r, g, b] in the 0–255 range, keeping the default`,
+      wContainer: () => 'container: a page element is set in code, the configurator skips it',
+      wTheme: ({ name, fallback }) => `theme: there is no “${name}” theme, using “${fallback}”`,
+      wShape: ({ name, fallback }) => `shape: unknown shape “${name}”, keeping “${fallback}”`,
+      wMotion: ({ name, fallback }) => `motion: unknown motion type “${name}”, keeping “${fallback}”`,
+    },
+    pl: {
+      title: 'sand-background — konfigurator',
+      intro: 'Animowane tło z migoczących ziarenek piasku. Ustaw je w panelu po prawej: zmiany widać od razu na tej stronie. Poniżej jest gotowy kod do wklejenia na Twoją stronę.',
+      configTitle: 'Twoja konfiguracja',
+      configHint: 'Kod zawiera tylko ustawienia inne niż domyślne.',
+      copy: 'Kopiuj kod', copied: 'Skopiowano', selected: 'Zaznaczono: Ctrl+C',
+      importTitle: 'Wczytaj swoją konfigurację',
+      importHint: 'Wklej kod skopiowany wcześniej z tej strony, samo wywołanie <code>createSandBackground({ ... })</code> albo sam obiekt ustawień (także JSON). Panel ustawi się według niego, a brakujące ustawienia dostaną wartości domyślne.',
+      importButton: 'Wczytaj',
+      importOk: 'Wczytano. Panel i tło pokazują Twoją konfigurację.',
+      importWarn: (list) => `Wczytano z uwagami: ${list}.`,
+      installTitle: 'Instalacja na Twojej stronie',
+      install1: 'Pobierz plik biblioteki: <a class="button" href="../src/sand-background.js" download>Pobierz sand-background.js</a><br>Wgraj go na serwer, np. do katalogu <code>/js/</code>. Jeśli wybierzesz inne miejsce, wpisz ścieżkę w polu „Ścieżka do pliku” w panelu ustawień. Kod powyżej dopasuje się sam.<br>Możesz też pominąć pobieranie i wpisać jako ścieżkę adres z CDN: <code>https://cdn.jsdelivr.net/npm/sand-background@1/src/sand-background.js</code>',
+      install2: 'Skopiuj kod z sekcji „Twoja konfiguracja” i wklej go na stronie tuż przed <code>&lt;/body&gt;</code>. Biblioteka sama doda tło pod treścią strony.',
+      install3: 'Usuń tło z elementu <code>&lt;body&gt;</code> i z głównych kontenerów strony, które zajmują cały ekran. Biblioteka ustawia kolor tła na <code>&lt;html&gt;</code>, a ziarenka leżą pod treścią (<code>z-index: -1</code>). Każdy element z własnym tłem je zakryje.',
+      install4a: 'Gotowe. Jeśli strona ma przełącznik trybu jasnego i ciemnego, wywołaj przy nim:',
+      install4code: "sand.setTheme('light'); // albo 'dark'",
+      install4b: 'Żeby tło samo szło za ustawieniem systemu, dopisz pod kodem:',
+      installNote: 'Kod używa <code>&lt;script type="module"&gt;</code>, więc strona musi być otwarta przez serwer (http/https), a nie bezpośrednio z dysku (<code>file://</code>).',
+      exampleLink: 'Gotowa strona z dodanym tłem: <a href="example.html">example.html</a>.',
+      themeTitle: 'Motyw', themeHint: 'Kolory poniżej dotyczą wybranego motywu. Ustaw oba warianty.',
+      themeDark: 'Ciemny', themeLight: 'Jasny',
+      fileTitle: 'Plik', path: 'Ścieżka do pliku',
+      pause: 'Pauza', resume: 'Wznów', reset: 'Przywróć domyślne',
+      groupGrains: 'Ziarenka', groupMotion: 'Ruch', groupAdvanced: 'Zaawansowane',
+      background: 'Kolor tła', grain: 'Kolor ziarenek', themeOpacity: 'Mnożnik krycia ziarenek',
+      density: 'Gęstość',
+      smallMin: 'Małe: min. wielkość (px)', smallMax: 'Małe: maks. wielkość (px)',
+      largeMin: 'Duże: min. wielkość (px)', largeMax: 'Duże: maks. wielkość (px)',
+      largeChance: 'Udział dużych ziarenek',
+      shape: 'Kształt', shapeSquare: 'Kwadraty (najszybsze)', shapeRound: 'Okręgi', shapeAuto: 'Okrągłe tylko duże',
+      roundFrom: 'Okrągłe od wielkości (px), dla „Okrągłe tylko duże”',
+      opacityMin: 'Krycie: minimum', opacityRange: 'Krycie: zakres',
+      bottomBias: 'Skupienie u dołu (1 = równo)',
+      flickerMin: 'Migotanie: najciemniej', flickerSpeedMin: 'Migotanie: min. tempo', flickerSpeedMax: 'Migotanie: maks. tempo',
+      windX: 'Wiatr poziomo (px/klatkę)', windY: 'Wiatr pionowo (px/klatkę)', windJitter: 'Losowość ruchu',
+      motion: 'Rodzaj ruchu', motionDrift: 'Losowy dryf', motionGusts: 'Podmuchy wiatru (grupami)', motionStorm: 'Zderzające się podmuchy i wiry',
+      swirlCount: 'Wiry: ile naraz', swirlRadius: 'Wiry: promień (px)', swirlStrength: 'Wiry: tempo kręcenia (px/klatkę)', swirlLifeMin: 'Wiry: życie min. (s)', swirlLifeMax: 'Wiry: życie maks. (s)',
+      gustStrength: 'Podmuchy: siła (px/klatkę)', gustSize: 'Podmuchy: długość (px)', gustSpeed: 'Podmuchy: tempo (px/s)', gustSway: 'Podmuchy: skos',
+      lifeMin: 'Życie ziarenka: min. (s)', lifeMax: 'Życie ziarenka: maks. (s)',
+      maxPixelRatio: 'Limit gęstości pikseli', zIndex: 'Warstwa (z-index)',
+      setPageBackground: 'Ustawiaj kolor tła na <html>',
+      respectReducedMotion: 'Nieruchome przy „ogranicz animacje”',
+      errEmpty: 'Pole jest puste.',
+      errNotFound: 'Nie znalazłem obiektu ustawień { ... }.',
+      errUnclosed: 'Obiekt ustawień nie jest domknięty: brakuje „}”.',
+      errSyntax: 'Nie umiem odczytać tego zapisu. Sprawdź nawiasy, przecinki i cudzysłowy.',
+      wType: ({ path }) => `${path}: zły typ, zostaje wartość domyślna`,
+      wArray: ({ path, n }) => `${path}: oczekiwano ${n} liczb, zostaje wartość domyślna`,
+      wNaN: ({ path }) => `${path}: to nie jest liczba, zostaje wartość domyślna`,
+      wUnknown: ({ path }) => `${path}: nieznane ustawienie, pominięte`,
+      wThemes: () => 'themes: zły typ, zostają motywy domyślne',
+      wBackground: ({ name, value }) => `themes.${name}.background: podaj kolor jako #rrggbb, zostaje ${value}`,
+      wGrain: ({ name }) => `themes.${name}.grain: podaj [r, g, b] w zakresie 0–255, zostaje domyślny`,
+      wContainer: () => 'container: element strony ustawiasz w kodzie, konfigurator go pomija',
+      wTheme: ({ name, fallback }) => `theme: nie ma motywu „${name}”, wybieram „${fallback}”`,
+      wShape: ({ name, fallback }) => `shape: nieznany kształt „${name}”, zostaje „${fallback}”`,
+      wMotion: ({ name, fallback }) => `motion: nieznany rodzaj ruchu „${name}”, zostaje „${fallback}”`,
+    },
+  };
+
+  const LANGS = Object.keys(I18N);
+  const savedLang = new URLSearchParams(location.search).get('lang') || localStorage.getItem('sand-lang');
+  let lang = LANGS.includes(savedLang) ? savedLang : 'en';
+  const t = (key, params) => {
+    const entry = I18N[lang][key] ?? I18N.en[key] ?? key;
+    return typeof entry === 'function' ? entry(params) : entry;
+  };
+
+  /* ---------- Pomocnicze ---------- */
+  const clone = (v) => JSON.parse(JSON.stringify(v));
+  const get = (obj, path) => path.split('.').reduce((o, k) => o[k], obj);
+  function set(obj, path, value) {
+    const keys = path.split('.');
+    const last = keys.pop();
+    keys.reduce((o, k) => o[k], obj)[last] = value;
+  }
+  const round = (n) => Number(n.toFixed(4));
+  const hexToRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const rgbToHex = (rgb) => '#' + rgb.map((n) => n.toString(16).padStart(2, '0')).join('');
+
+  /* ---------- Stan ---------- */
+  // `container` is a DOM element, not a setting to save: the configurator skips it.
+  const { container, ...defaults } = DEFAULTS;
+  let config = clone(defaults);
+  let paused = false;
+  let importResult = null; // { ok, warnings } or { error }, translated on every render
+  const sand = createSandBackground(config);
+
+  /* ---------- Field definitions (one place: add an entry and the field appears in the panel) ---------- */
+  // `label` and `options` are translation keys from I18N.
+  const GROUPS = [
+    ['groupGrains', [
+      { path: 'density', label: 'density', min: 0.0005, max: 0.012, step: 0.0005 },
+      { path: 'size.small.0', label: 'smallMin', min: 0.2, max: 3, step: 0.1 },
+      { path: 'size.small.1', label: 'smallMax', min: 0.2, max: 3, step: 0.1 },
+      { path: 'size.large.0', label: 'largeMin', min: 0.5, max: 5, step: 0.1 },
+      { path: 'size.large.1', label: 'largeMax', min: 0.5, max: 5, step: 0.1 },
+      { path: 'size.largeChance', label: 'largeChance', min: 0, max: 1, step: 0.01 },
+      { path: 'shape', label: 'shape', type: 'select', options: [
+        ['square', 'shapeSquare'],
+        ['round', 'shapeRound'],
+        ['auto', 'shapeAuto'],
+      ] },
+      { path: 'roundFrom', label: 'roundFrom', min: 0.5, max: 5, step: 0.1 },
+      { path: 'opacity.min', label: 'opacityMin', min: 0, max: 1, step: 0.01 },
+      { path: 'opacity.range', label: 'opacityRange', min: 0, max: 1, step: 0.01 },
+      { path: 'bottomBias', label: 'bottomBias', min: 0.5, max: 5, step: 0.1 },
+    ]],
+    ['groupMotion', [
+      { path: 'flicker.min', label: 'flickerMin', min: 0, max: 1, step: 0.01 },
+      { path: 'flicker.speed.0', label: 'flickerSpeedMin', min: 0, max: 6, step: 0.1 },
+      { path: 'flicker.speed.1', label: 'flickerSpeedMax', min: 0, max: 6, step: 0.1 },
+      { path: 'wind.x', label: 'windX', min: -0.5, max: 0.5, step: 0.01 },
+      { path: 'wind.y', label: 'windY', min: -0.5, max: 0.5, step: 0.01 },
+      { path: 'wind.jitter', label: 'windJitter', min: 0, max: 0.3, step: 0.01 },
+      { path: 'motion', label: 'motion', type: 'select', options: [
+        ['drift', 'motionDrift'],
+        ['gusts', 'motionGusts'],
+        ['storm', 'motionStorm'],
+      ] },
+      { path: 'gusts.strength', label: 'gustStrength', min: 0, max: 2, step: 0.05 },
+      { path: 'gusts.size', label: 'gustSize', min: 100, max: 1200, step: 10 },
+      { path: 'gusts.speed', label: 'gustSpeed', min: 10, max: 600, step: 10 },
+      { path: 'gusts.sway', label: 'gustSway', min: 0, max: 1, step: 0.05 },
+      { path: 'swirls.count', label: 'swirlCount', min: 0, max: 12, step: 1 },
+      { path: 'swirls.radius', label: 'swirlRadius', min: 30, max: 400, step: 10 },
+      { path: 'swirls.strength', label: 'swirlStrength', min: 0, max: 4, step: 0.1 },
+      { path: 'swirls.life.0', label: 'swirlLifeMin', min: 1, max: 30, step: 1 },
+      { path: 'swirls.life.1', label: 'swirlLifeMax', min: 1, max: 30, step: 1 },
+      { path: 'life.0', label: 'lifeMin', min: 1, max: 60, step: 1 },
+      { path: 'life.1', label: 'lifeMax', min: 1, max: 60, step: 1 },
+    ]],
+    ['groupAdvanced', [
+      { path: 'maxPixelRatio', label: 'maxPixelRatio', min: 1, max: 3, step: 0.5 },
+      { path: 'zIndex', label: 'zIndex', type: 'number', step: 1 },
+      { path: 'setPageBackground', label: 'setPageBackground', type: 'checkbox' },
+      { path: 'respectReducedMotion', label: 'respectReducedMotion', type: 'checkbox' },
+    ]],
+  ];
+
+  const THEME_FIELDS = [
+    { key: 'background', label: 'background', type: 'color' },
+    { key: 'grain', label: 'grain', type: 'color', rgb: true },
+    { key: 'opacity', label: 'themeOpacity', min: 0, max: 3, step: 0.05 },
+  ];
+
+  /* ---------- Building fields ---------- */
+  let uid = 0;
+  function makeField({ label, type = 'range', min, max, step, options }, value, onInput) {
+    const id = 'f' + uid++;
+    const wrap = document.createElement('div');
+    wrap.className = 'field' + (type === 'checkbox' ? ' check' : '');
+
+    let input;
+    if (type === 'select') {
+      input = document.createElement('select');
+      for (const [optValue, optLabel] of options) input.add(new Option(t(optLabel), optValue));
+    } else {
+      input = document.createElement('input');
+      input.type = type;
+    }
+    input.id = id;
+    if (min !== undefined) input.min = min;
+    if (max !== undefined) input.max = max;
+    if (step !== undefined) input.step = step;
+
+    const lab = document.createElement('label');
+    lab.htmlFor = id;
+    lab.textContent = t(label);
+
+    const out = document.createElement('output');
+    out.htmlFor = id;
+
+    const show = (v) => {
+      if (type === 'checkbox') input.checked = v;
+      else input.value = v;
+      if (type === 'range') out.textContent = v;
+    };
+    show(value);
+
+    input.addEventListener('input', () => {
+      const v = type === 'checkbox' ? input.checked
+        : type === 'color' || type === 'select' ? input.value
+        : round(Number(input.value));
+      show(v);
+      onInput(v);
+    });
+
+    if (type === 'checkbox') wrap.append(input, lab);
+    else wrap.append(lab, type === 'range' ? out : input, ...(type === 'range' ? [input] : []));
+    return wrap;
+  }
+
+  function renderFields() {
+    const root = document.getElementById('fields');
+    root.replaceChildren();
+    for (const [title, fields] of GROUPS) {
+      const group = document.createElement('div');
+      group.className = 'group';
+      const h = document.createElement('h3');
+      h.textContent = t(title);
+      group.append(h);
+      for (const f of fields) {
+        group.append(makeField(f, get(config, f.path), (v) => {
+          set(config, f.path, v);
+          sand.update(clone(config));
+          renderOutput();
+        }));
+      }
+      root.append(group);
+    }
+  }
+
+  function renderThemeFields() {
+    const root = document.getElementById('theme-fields');
+    root.replaceChildren();
+    const theme = config.themes[config.theme];
+    for (const f of THEME_FIELDS) {
+      const value = f.rgb ? rgbToHex(theme[f.key]) : theme[f.key];
+      root.append(makeField(f, value, (v) => {
+        theme[f.key] = f.rgb ? hexToRgb(v) : v;
+        sand.update({ themes: clone(config.themes) });
+        updateTextColor();
+        renderOutput();
+      }));
+    }
+  }
+
+  function renderThemeButtons() {
+    const root = document.getElementById('themes');
+    root.replaceChildren();
+    for (const name of Object.keys(config.themes)) {
+      const b = document.createElement('button');
+      b.textContent = name === 'dark' ? t('themeDark') : name === 'light' ? t('themeLight') : name;
+      b.setAttribute('aria-pressed', String(name === config.theme));
+      b.onclick = () => selectTheme(name);
+      root.append(b);
+    }
+  }
+
+  function selectTheme(name) {
+    config.theme = name;
+    sand.setTheme(name);
+    updateTextColor();
+    renderThemeButtons();
+    renderThemeFields();
+    renderOutput();
+  }
+
+  /* ---------- Language ---------- */
+  function renderTexts() {
+    document.documentElement.lang = lang;
+    document.title = t('title');
+    // I18N texts are ours, so they may contain markup (<code>, links).
+    document.querySelectorAll('[data-i18n]').forEach((el) => (el.innerHTML = t(el.dataset.i18n)));
+    document.querySelectorAll('#lang button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+    document.getElementById('pause').textContent = t(paused ? 'resume' : 'pause');
+    renderImportStatus();
+  }
+
+  function setLang(next) {
+    lang = next;
+    localStorage.setItem('sand-lang', lang);
+    renderTexts();
+    renderFields();
+    renderThemeButtons();
+    renderThemeFields();
+  }
+
+  document.querySelectorAll('#lang button').forEach((b) => (b.onclick = () => setLang(b.dataset.lang)));
+
+  /* ---------- Wygenerowany kod ---------- */
+  // Returns only what differs from the defaults.
+  function diff(value, base) {
+    if (JSON.stringify(value) === JSON.stringify(base)) return undefined;
+    if (Array.isArray(value) || typeof value !== 'object' || value === null) return value;
+    const out = {};
+    for (const key of Object.keys(value)) {
+      const d = diff(value[key], base?.[key]);
+      if (d !== undefined) out[key] = d;
+    }
+    return out;
+  }
+
+  function toJs(obj) {
+    return JSON.stringify(obj, null, 2)
+      .replace(/"([a-zA-Z_$][\w$]*)":/g, '$1:')              // unquoted keys
+      .replace(/"/g, "'")                                     // apostrofy w napisach
+      .replace(/\[\s*([^\[\]{}]*?)\s*\]/g, (_, inner) => `[${inner.replace(/\s+/g, ' ')}]`); // tablice w jednej linii
+  }
+
+  function renderOutput() {
+    const changes = diff(config, defaults) || {};
+    const path = document.getElementById('path').value.trim() || '/js/sand-background.js';
+    const args = Object.keys(changes).length ? toJs(changes).replace(/\n/g, '\n  ') : '';
+    document.getElementById('output').textContent =
+`<script type="module">
+  import { createSandBackground } from '${path}';
+
+  const sand = createSandBackground(${args});
+<\/script>`;
+  }
+
+  /* ---------- Przyciski ---------- */
+  document.getElementById('path').addEventListener('input', renderOutput);
+
+  document.getElementById('copy').onclick = async (e) => {
+    const text = document.getElementById('output').textContent;
+    try {
+      await navigator.clipboard.writeText(text);
+      e.target.textContent = t('copied');
+    } catch {
+      getSelection().selectAllChildren(document.getElementById('output'));
+      e.target.textContent = t('selected');
+    }
+    setTimeout(() => (e.target.textContent = t('copy')), 1800);
+  };
+
+  document.getElementById('pause').onclick = (e) => {
+    paused = !paused;
+    paused ? sand.pause() : sand.resume();
+    e.target.textContent = t(paused ? 'resume' : 'pause');
+  };
+
+  document.getElementById('reset').onclick = () => applyConfig(clone(defaults));
+
+  /* ---------- Kolor tekstu strony ---------- */
+  // Dark text on a light background and vice versa, also for custom themes.
+  function updateTextColor() {
+    const [r, g, b] = hexToRgb(config.themes[config.theme].background);
+    document.body.classList.toggle('light', 0.299 * r + 0.587 * g + 0.114 * b > 140);
+  }
+
+  /* ---------- Loading your own configuration ---------- */
+  function applyConfig(next) {
+    config = next;
+    sand.update(clone(config));
+    renderFields();
+    selectTheme(config.theme);
+  }
+
+  // An error with a translation key, so the message changes language with the page.
+  const fail = (key) => Object.assign(new Error(key), { i18n: key });
+
+  // Cuts the { ... } object out of the pasted text by counting brackets (skipping strings).
+  function extractObject(text) {
+    const call = text.indexOf('createSandBackground(');
+    const from = call >= 0 ? call + 'createSandBackground('.length : 0;
+    const start = text.indexOf('{', from);
+    if (start < 0) {
+      if (call >= 0 && /^\s*\)/.test(text.slice(from))) return '{}'; // createSandBackground()
+      throw fail('errNotFound');
+    }
+    let depth = 0;
+    let quote = null;
+    for (let i = start; i < text.length; i++) {
+      const ch = text[i];
+      if (quote) {
+        if (ch === '\\') i++;
+        else if (ch === quote) quote = null;
+      } else if (ch === '"' || ch === "'" || ch === '`') quote = ch;
+      else if (ch === '{') depth++;
+      else if (ch === '}' && --depth === 0) return text.slice(start, i + 1);
+    }
+    throw fail('errUnclosed');
+  }
+
+  // Converts a JS object literal to JSON. The pasted code is never executed.
+  function jsToJson(src) {
+    return src
+      .replace(/\/\*[\s\S]*?\*\//g, '')                                      // komentarze /* */
+      .replace(/(^|[^:'"])\/\/.*$/gm, '$1')                                  // komentarze //
+      .replace(/'((?:[^'\\]|\\.)*)'/g, (_, s) => JSON.stringify(s.replace(/\\'/g, "'")))
+      .replace(/([{,]\s*)([A-Za-z_$][\w$]*)\s*:/g, '$1"$2":')               // quote the keys
+      .replace(/,(\s*[}\]])/g, '$1');                                        // trailing commas
+  }
+
+  const typeOf = (v) => (Array.isArray(v) ? 'array' : v === null ? 'null' : typeof v);
+  const isHex = (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
+  const isRgb = (v) => Array.isArray(v) && v.length === 3 && v.every((n) => Number.isInteger(n) && n >= 0 && n <= 255);
+
+  // Merges loaded settings with the defaults. Skips unknown keys and wrong types, collects warnings
+  // as [translation key, params].
+  function sanitize(value, base, path, warnings) {
+    if (typeOf(value) !== typeOf(base)) {
+      warnings.push(['wType', { path }]);
+      return clone(base);
+    }
+    if (typeOf(base) === 'array') {
+      const ok = value.length === base.length && value.every((n) => typeof n === 'number' && Number.isFinite(n));
+      if (!ok) warnings.push(['wArray', { path, n: base.length }]);
+      return ok ? value : clone(base);
+    }
+    if (typeOf(base) !== 'object') {
+      if (typeof value === 'number' && !Number.isFinite(value)) {
+        warnings.push(['wNaN', { path }]);
+        return base;
+      }
+      return value;
+    }
+    const out = {};
+    for (const key of Object.keys(base)) {
+      out[key] = key in value ? sanitize(value[key], base[key], path ? `${path}.${key}` : key, warnings) : clone(base[key]);
+    }
+    for (const key of Object.keys(value)) {
+      if (!(key in base)) warnings.push(['wUnknown', { path: path ? `${path}.${key}` : key }]);
+    }
+    return out;
+  }
+
+  function sanitizeThemes(themes, warnings) {
+    const out = clone(defaults.themes);
+    if (typeOf(themes) !== 'object') {
+      warnings.push(['wThemes']);
+      return out;
+    }
+    for (const [name, theme] of Object.entries(themes)) {
+      // A new theme gets its missing fields from the dark theme.
+      const base = out[name] || defaults.themes.dark;
+      const th = sanitize(theme, base, `themes.${name}`, warnings);
+      if (!isHex(th.background)) {
+        warnings.push(['wBackground', { name, value: base.background }]);
+        th.background = base.background;
+      }
+      if (!isRgb(th.grain)) {
+        warnings.push(['wGrain', { name }]);
+        th.grain = clone(base.grain);
+      }
+      out[name] = th;
+    }
+    return out;
+  }
+
+  function loadConfig(text) {
+    if (!text.trim()) throw fail('errEmpty');
+    let parsed;
+    try {
+      parsed = JSON.parse(jsToJson(extractObject(text)));
+    } catch (e) {
+      throw e.i18n ? e : fail('errSyntax');
+    }
+
+    const warnings = [];
+    if ('container' in parsed) {
+      warnings.push(['wContainer']);
+      delete parsed.container;
+    }
+    const { themes, ...rest } = parsed;
+    const { themes: _defaultThemes, ...baseWithoutThemes } = defaults;
+    const next = sanitize(rest, baseWithoutThemes, '', warnings);
+    next.themes = themes === undefined ? clone(defaults.themes) : sanitizeThemes(themes, warnings);
+
+    if (!next.themes[next.theme]) {
+      warnings.push(['wTheme', { name: next.theme, fallback: defaults.theme }]);
+      next.theme = defaults.theme;
+    }
+    if (!['square', 'round', 'auto'].includes(next.shape)) {
+      warnings.push(['wShape', { name: next.shape, fallback: defaults.shape }]);
+      next.shape = defaults.shape;
+    }
+    if (!['drift', 'gusts', 'storm'].includes(next.motion)) {
+      warnings.push(['wMotion', { name: next.motion, fallback: defaults.motion }]);
+      next.motion = defaults.motion;
+    }
+
+    // The path from the import line, if the whole code was pasted.
+    const path = text.match(/import\s*\{[^}]*\}\s*from\s*['"]([^'"]+)['"]/);
+    if (path) document.getElementById('path').value = path[1];
+
+    // Key order as in DEFAULTS, so the generated code looks the same as the pasted one.
+    const ordered = Object.fromEntries(Object.keys(defaults).map((key) => [key, next[key]]));
+    applyConfig(ordered);
+    return warnings;
+  }
+
+  function renderImportStatus() {
+    const status = document.getElementById('import-status');
+    status.classList.toggle('error', Boolean(importResult?.error));
+    if (!importResult) status.textContent = '';
+    else if (importResult.error) status.textContent = t(importResult.error);
+    else if (importResult.warnings.length) {
+      status.textContent = t('importWarn', importResult.warnings.map(([key, params]) => t(key, params)).join('; '));
+    } else status.textContent = t('importOk');
+  }
+
+  document.getElementById('import').onclick = () => {
+    try {
+      importResult = { warnings: loadConfig(document.getElementById('import-text').value) };
+    } catch (e) {
+      importResult = { error: e.i18n || 'errSyntax' };
+    }
+    renderImportStatus();
+  };
+
+  renderTexts();
+  renderFields();
+  selectTheme(config.theme);
+</script>
+</body>
+</html>
