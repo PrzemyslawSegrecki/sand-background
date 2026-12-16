@@ -1,7 +1,7 @@
 {
   "name": "sand-background",
-  "version": "1.0.0",
-  "description": "Animated background of twinkling sand grains on canvas: dark and light themes, wind gusts and swirls, zero dependencies.",
+  "version": "1.1.0",
+  "description": "Animated background of twinkling sand grains on canvas: 11 presets, four motion modes, light and dark themes, zero dependencies.",
   "type": "module",
   "main": "src/sand-background.js",
   "module": "src/sand-background.js",

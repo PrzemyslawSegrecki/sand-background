@@ -7,9 +7,9 @@
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="../assets/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
-<meta name="description" content="An animated background of twinkling sand grains for your website. Configure it live and copy the code.">
+<meta name="description" content="Configure an animated canvas background with 11 presets, four motion modes and light or dark themes. No dependencies.">
 <meta property="og:title" content="sand-background — animated sand-grain background for the web">
-<meta property="og:description" content="Dark and light themes, wind gusts and swirls, zero dependencies. Configure it live and copy the code.">
+<meta property="og:description" content="Explore 11 presets, four motion modes and light or dark themes. Preview the animation and copy the code.">
 <meta property="og:image" content="https://przemyslawsegrecki.github.io/sand-background/assets/social-preview.png">
 <meta property="og:url" content="https://przemyslawsegrecki.github.io/sand-background/demo/">
 <meta name="twitter:card" content="summary_large_image">
@@ -37,7 +37,7 @@
   ol { padding-left: 20px; margin: 0; } ol li { margin-bottom: 10px; }
 
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
-          padding: 16px; backdrop-filter: blur(6px); }
+          padding: 16px; }
 
   /* Settings panel */
   .panel { position: sticky; top: 14vh; max-height: 72vh; overflow: auto; padding: 14px; }
@@ -45,6 +45,7 @@
   .group { padding: 10px 0; border-top: 1px solid var(--line); }
   .group:first-of-type { border-top: 0; padding-top: 0; }
   .field { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; align-items: center; margin: 5px 0; }
+  #fields [hidden] { display:none }
   .field label { font-size: 12px; }
   .field output { font: 11px ui-monospace, Consolas, monospace; color: var(--muted); }
   .field input[type=range] { grid-column: 1 / -1; width: 100%; height: 16px; margin: 0; accent-color: var(--accent); }
@@ -67,15 +68,47 @@
   /* Kod */
   pre { margin: 0; padding: 12px; overflow: auto; border-radius: 8px; background: #1d1407; color: #f3e6c8; max-height: 300px; }
   li pre { margin: 6px 0; }
+  #methods { margin-bottom:12px; }
+  #methods button[aria-selected=true] { background:var(--accent); color:#1a1000; }
+  body.light #methods button[aria-selected=true] { color:white; }
+  #methods button:focus-visible { outline:2px solid currentColor; outline-offset:-4px; }
+  .install p { margin:8px 0; }
+  .install .field input { min-width:0; }
+  .install details { margin-top:14px; border-top:1px solid var(--line); padding-top:10px; }
+  .install summary { cursor:pointer; }
+  .install .code-head { margin-top:16px; }
+  .install .code-head button { flex-shrink:0; }
   .code-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 12px; }
   .hint { font-size: 12px; color: var(--muted); }
   textarea { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--line); resize: vertical;
              background: #1d1407; color: #f3e6c8; font: 12px/1.4 ui-monospace, Consolas, monospace; }
   .hint.error { color: #e0533d; }
   body.light .hint.error { color: #b3261e; }
+  #presets { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-bottom:12px; }
+  #presets button { padding:0 0 7px; overflow:hidden; border-color:var(--line); background:var(--panel); }
+  #presets [aria-pressed=true] { border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
+  #presets span { display:block; overflow:hidden; margin-bottom:6px; }
+  #presets canvas { display:block; width:120%; height:58px; animation:drift 7s ease-in-out infinite alternate; }
+  @keyframes drift { from { transform:translateX(-15%); opacity:.65 } to { transform:translateX(0); opacity:1 } }
+  @media (prefers-reduced-motion: reduce) { #presets canvas { animation:none } }
+  .paused #presets canvas { animation-play-state:paused }
+  #personal [hidden] { display:none }
+  #personal { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  #personal input, #personal select { flex:1; min-width:90px; padding:6px; border-radius:8px;
+    background:var(--panel); color:inherit; border:1px solid var(--line); }
+  #personal option { color:#231907; background:#fff3dc; }
+  #preview { position:fixed; bottom:14px; right:14px; background:var(--panel); z-index:2; }
+  .preview .layout { visibility:hidden; }
+  @media(max-width:900px) {
+    body:not(.preview) #preview { position:absolute; top:10px; bottom:auto; }
+    .layout { padding-top:max(8vh, 60px); }
+  }
+  body.light button.primary, body.light .seg button[aria-pressed=true] { color:white }
+  @media(max-width:480px) { h1 { font-size:19px } .header { gap:6px; flex-wrap:wrap } }
 </style>
 </head>
 <body>
+<button id="preview" data-i18n="preview"></button>
 <div class="layout">
 
   <main>
@@ -88,13 +121,59 @@
     </div>
     <p data-i18n="intro"></p>
 
-    <h2 data-i18n="configTitle"></h2>
-    <div class="card">
+    <h2 data-i18n="presets"></h2>
+    <div id="presets"></div>
+    <p id="preset-description" class="hint" aria-live="polite"></p>
+    <form id="personal">
+      <input id="preset-name" maxlength="32" required>
+      <button data-i18n="save"></button>
+      <select id="saved" hidden></select>
+      <button type="button" id="remove" data-i18n="remove" hidden></button>
+    </form>
+    <p class="hint" data-i18n="saveHint"></p>
+    <span id="save-status" class="hint" role="status"></span>
+
+    <h2 id="install-title" data-i18n="installTitle"></h2>
+    <div class="card install">
+      <div id="methods" class="seg" role="tablist" aria-labelledby="install-title">
+        <button id="tab-cdn" role="tab" aria-controls="cdn" aria-selected="false" tabindex="-1">CDN</button>
+        <button id="tab-npm" role="tab" aria-controls="npm" aria-selected="false" tabindex="-1">npm</button>
+        <button id="tab-file" role="tab" aria-controls="file" aria-selected="true" data-i18n="fileTab"></button>
+      </div>
+      <div id="cdn" role="tabpanel" aria-labelledby="tab-cdn" tabindex="0" hidden>
+        <p data-i18n="cdnHelp"></p>
+      </div>
+      <div id="npm" role="tabpanel" aria-labelledby="tab-npm" tabindex="0" hidden>
+        <p data-i18n="npmHelp"></p>
+        <pre><code>npm install sand-background</code></pre>
+        <p data-i18n="npmUsage"></p>
+      </div>
+      <div id="file" role="tabpanel" aria-labelledby="tab-file" tabindex="0">
+        <a class="button" href="../src/sand-background.js" download data-i18n="download"></a>
+        <p data-i18n="fileHelp"></p>
+        <div class="field">
+          <label for="path" data-i18n="path"></label>
+          <input type="text" id="path" value="/js/sand-background.js" spellcheck="false">
+        </div>
+      </div>
+      <p id="html-usage" data-i18n="htmlUsage"></p>
       <div class="code-head">
         <span class="hint" data-i18n="configHint"></span>
         <button class="primary" id="copy" data-i18n="copy"></button>
       </div>
       <pre><code id="output"></code></pre>
+      <p class="hint" data-i18n="installNote"></p>
+      <details>
+        <summary data-i18n="moreTitle"></summary>
+        <p data-i18n="cssHelp"></p>
+        <p data-i18n="install4a"></p>
+        <pre><code data-i18n="install4code"></code></pre>
+        <p data-i18n="install4b"></p>
+        <pre><code>const dark = matchMedia('(prefers-color-scheme: dark)');
+sand.setTheme(dark.matches ? 'dark' : 'light');
+dark.addEventListener('change', (e) =&gt; sand.setTheme(e.matches ? 'dark' : 'light'));</code></pre>
+        <p class="hint" data-i18n="exampleLink"></p>
+      </details>
     </div>
 
     <h2 data-i18n="importTitle"></h2>
@@ -107,24 +186,6 @@
       </div>
     </div>
 
-    <h2 data-i18n="installTitle"></h2>
-    <div class="card">
-      <ol>
-        <li data-i18n="install1"></li>
-        <li data-i18n="install2"></li>
-        <li data-i18n="install3"></li>
-        <li>
-          <span data-i18n="install4a"></span>
-          <pre><code data-i18n="install4code"></code></pre>
-          <span data-i18n="install4b"></span>
-          <pre><code>const dark = matchMedia('(prefers-color-scheme: dark)');
-sand.setTheme(dark.matches ? 'dark' : 'light');
-dark.addEventListener('change', (e) =&gt; sand.setTheme(e.matches ? 'dark' : 'light'));</code></pre>
-        </li>
-      </ol>
-      <p class="hint" data-i18n="installNote"></p>
-      <p class="hint" style="margin-bottom:0" data-i18n="exampleLink"></p>
-    </div>
   </main>
 
   <aside class="card panel" id="panel">
@@ -135,13 +196,6 @@ dark.addEventListener('change', (e) =&gt; sand.setTheme(e.matches ? 'dark' : 'li
       <div id="theme-fields"></div>
     </div>
     <div id="fields"></div>
-    <div class="group">
-      <h3 data-i18n="fileTitle"></h3>
-      <div class="field">
-        <label for="path" data-i18n="path"></label>
-        <input type="text" id="path" value="/js/sand-background.js">
-      </div>
-    </div>
     <div class="group row">
       <button id="pause"></button>
       <button id="reset" data-i18n="reset"></button>
@@ -151,39 +205,91 @@ dark.addEventListener('change', (e) =&gt; sand.setTheme(e.matches ? 'dark' : 'li
 </div>
 
 <script type="module">
-  import { createSandBackground, DEFAULTS } from '../src/sand-background.js';
+  import { createSandBackground, DEFAULTS, PRESETS, resolveOptions } from '../src/sand-background.js';
 
   /* ====================================================================
    * TŁUMACZENIA — wszystkie teksty strony. Nowy język = nowy klucz obok `en` i `pl`.
    * ================================================================== */
   const I18N = {
     en: {
+      presets: 'Presets',
+      original: 'Original',
+      baseLabel: 'Starting point',
+      originalInfo: 'Default golden grains in gentle gusts.',
+      siroccoInfo: 'Golden currents on black.',
+      silverInfo: 'Slow silver ribbons on black.',
+      auroraInfo: 'Four swirling blue streams on black.',
+      graphiteInfo: 'Grey dust on white.',
+      mistInfo: 'Soft pale grey dust on white.',
+      inkInfo: 'Navy swirls on white.',
+      horizonInfo: 'Three planes of fine golden dust with a subdued upper area.',
+      goldInfo: 'Warm, softly glowing grains in broad gusts.',
+      dunesInfo: 'Light sand with rolling waves.',
+      embersInfo: 'Orange sparks rising in small swirls.',
+      calmInfo: 'Cool, slow drift for reading.',
+      saveHint: 'Saved presets stay in this browser. Copy the code to use them elsewhere.',
+      flowHint: 'Streams cross in opposite directions. Contrast controls how dense the bands look. At zero speed, wind and local swirls can still move grains.',
+      timingHint: 'Values in px/frame use 60 frames per second as a reference.',
+      horizon: 'Horizon',
+      gold: 'Gold dust',
+      dunes: 'Dunes',
+      embers: 'Embers',
+      calm: 'Calm',
+      sirocco: 'Sirocco', silver: 'Silver', aurora: 'Aurora',
+      graphite: 'Graphite', mist: 'Mist', ink: 'Ink',
+      motionFlow: 'Interweaving streams', flowGroup: 'Flow',
+      turbulence: 'Turbulence', flowScale: 'Wave scale (px)', flowSpeed: 'Travel speed (px/s)',
+      contrast: 'Density contrast', streams: 'Independent streams',
+      save: 'Save locally',
+      saved: 'My presets',
+      remove: 'Delete',
+      nameHint: 'Preset name',
+      effects: 'Depth and effects',
+      preview: 'Full preview',
+      back: 'Show controls',
+      badPreset: 'Invalid preset or effect settings.',
+      saveError: 'Could not save. Check the name or browser storage.',
+      layers: 'Depth layers',
+      variation: 'Colour variation',
+      gradient: 'Background gradient',
+      fadeTop: 'Fade from top',
+      glow: 'Glow',
+      waves: 'Waves',
+      pointer: 'Pointer breeze',
+      parallax: 'Scroll parallax',
+      trails: 'Trails',
+      maxGrains: 'Grain limit (0 = off)',
       title: 'sand-background — configurator',
-      intro: 'An animated background of twinkling sand grains. Adjust it with the panel on the right: changes show up live on this page. Below you will find ready-to-paste code for your site.',
-      configTitle: 'Your configuration',
-      configHint: 'The code contains only the settings that differ from the defaults.',
+      intro: 'Create a twinkling sand background on canvas with no dependencies. Try 11 presets in light or dark mode. Choose drift, gusts, a storm or interweaving streams, then copy the code for your site.',
+      configHint: 'The code includes the selected preset and your changes. Original exports only changes to the defaults.',
       copy: 'Copy code', copied: 'Copied', selected: 'Selected: press Ctrl+C',
       importTitle: 'Load your configuration',
-      importHint: 'Paste code you copied from this page earlier, just the <code>createSandBackground({ ... })</code> call, or the settings object alone (JSON works too). The panel will follow it, and missing settings get their default values.',
+      importHint: 'Paste code you copied from this page earlier, just the <code>createSandBackground({ ... })</code> call, or the settings object alone (JSON works too). Omitted settings come from the selected preset or, if none is specified, the library defaults.',
       importButton: 'Load',
       importOk: 'Loaded. The panel and the background now show your configuration.',
       importWarn: (list) => `Loaded with notes: ${list}.`,
       installTitle: 'Install on your site',
-      install1: 'Download the library file: <a class="button" href="../src/sand-background.js" download>Download sand-background.js</a><br>Upload it to your server, e.g. to the <code>/js/</code> folder. If you put it somewhere else, enter the path in the “File path” field in the settings panel. The code above updates automatically.<br>You can also skip the download and enter the CDN address as the path: <code>https://cdn.jsdelivr.net/npm/sand-background@1/src/sand-background.js</code>',
-      install2: 'Copy the code from “Your configuration” and paste it into your page right before <code>&lt;/body&gt;</code>. The library adds the background beneath the page content by itself.',
-      install3: 'Remove the background from <code>&lt;body&gt;</code> and from the main full-screen containers. The library sets the background colour on <code>&lt;html&gt;</code>, and the grains sit beneath the content (<code>z-index: -1</code>). Any element with its own background will cover them.',
-      install4a: 'Done. If your site has a light/dark mode switch, call this from it:',
+      fileTab: 'JS file',
+      download: 'Download sand-background.js',
+      fileHelp: 'Upload the file to your server and enter its public path below.',
+      cdnHelp: 'The browser loads the module from jsDelivr. No build step is needed.',
+      npmHelp: 'Run this command in your project directory.',
+      npmUsage: 'Paste the JavaScript below into your app’s entry module. Run it in the browser once <code>document.body</code> exists.',
+      htmlUsage: 'Paste this code just before <code>&lt;/body&gt;</code>.',
+      moreTitle: 'Background CSS and theme switching',
+      cssHelp: 'Remove the background from <code>&lt;body&gt;</code> and from the main full-screen containers. By default the library sets the background on <code>&lt;html&gt;</code> and places the canvas behind your content (<code>z-index: -1</code>). To control the colour in CSS, use <code>setPageBackground: false</code> and style <code>html</code>.',
+      install4a: 'Use this call in your theme switch handler.',
       install4code: "sand.setTheme('light'); // or 'dark'",
-      install4b: 'To make the background follow the system setting, add this below the code:',
-      installNote: 'The code uses <code>&lt;script type="module"&gt;</code>, so the page must be served over http/https, not opened straight from disk (<code>file://</code>).',
+      install4b: 'To follow the system theme, add these lines in the same module after creating <code>sand</code>.',
+      installNote: 'Serve your page over HTTP or HTTPS. Keep the body and full-screen wrappers transparent so the grains remain visible.',
       exampleLink: 'A complete page with the background already added: <a href="example.html">example.html</a>.',
       themeTitle: 'Theme', themeHint: 'The colours below apply to the selected theme. Set up both variants.',
       themeDark: 'Dark', themeLight: 'Light',
-      fileTitle: 'File', path: 'File path',
+      path: 'File path',
       pause: 'Pause', resume: 'Resume', reset: 'Reset to defaults',
-      groupGrains: 'Grains', groupMotion: 'Motion', groupAdvanced: 'Advanced',
+      groupGrains: 'Grains', groupMotion: 'Motion', groupDynamics: 'Wind and flicker', groupAdvanced: 'Advanced',
       background: 'Background colour', grain: 'Grain colour', themeOpacity: 'Grain opacity multiplier',
-      density: 'Density',
+      density: 'Density (grains per pixel)',
       smallMin: 'Small: min size (px)', smallMax: 'Small: max size (px)',
       largeMin: 'Large: min size (px)', largeMax: 'Large: max size (px)',
       largeChance: 'Share of large grains',
@@ -193,7 +299,7 @@ dark.addEventListener('change', (e) =&gt; sand.setTheme(e.matches ? 'dark' : 'li
       bottomBias: 'Gather at the bottom (1 = even)',
       flickerMin: 'Flicker: darkest', flickerSpeedMin: 'Flicker: min speed', flickerSpeedMax: 'Flicker: max speed',
       windX: 'Wind, horizontal (px/frame)', windY: 'Wind, vertical (px/frame)', windJitter: 'Randomness of motion',
-      motion: 'Motion type', motionDrift: 'Random drift', motionGusts: 'Wind gusts (groups)', motionStorm: 'Colliding gusts and swirls',
+      motion: 'Motion type', motionDrift: 'Random drift', motionGusts: 'Wind gusts (groups)', motionStorm: 'Storm with swirls',
       swirlCount: 'Swirls: how many', swirlRadius: 'Swirls: radius (px)', swirlStrength: 'Swirls: spin speed (px/frame)', swirlLifeMin: 'Swirls: life min (s)', swirlLifeMax: 'Swirls: life max (s)',
       gustStrength: 'Gusts: strength (px/frame)', gustSize: 'Gusts: length (px)', gustSpeed: 'Gusts: travel speed (px/s)', gustSway: 'Gusts: slant',
       lifeMin: 'Grain life: min (s)', lifeMax: 'Grain life: max (s)',
@@ -217,32 +323,84 @@ dark.addEventListener('change', (e) =&gt; sand.setTheme(e.matches ? 'dark' : 'li
       wMotion: ({ name, fallback }) => `motion: unknown motion type “${name}”, keeping “${fallback}”`,
     },
     pl: {
+      presets: 'Zestawy',
+      original: 'Oryginał',
+      baseLabel: 'Zestaw bazowy',
+      originalInfo: 'Domyślne złote ziarna w delikatnych podmuchach.',
+      siroccoInfo: 'Złote pasma na czarnym tle.',
+      silverInfo: 'Wolno płynące srebrne pasma na czarnym tle.',
+      auroraInfo: 'Cztery wirujące błękitne strumienie na czarnym tle.',
+      graphiteInfo: 'Szary pył na białym tle.',
+      mistInfo: 'Delikatny jasnoszary pył na białym tle.',
+      inkInfo: 'Granatowe wiry na białym tle.',
+      horizonInfo: 'Trzy warstwy drobnego złotego pyłu, który zanika u góry ekranu.',
+      goldInfo: 'Złote ziarna z lekką poświatą w szerokich podmuchach.',
+      dunesInfo: 'Jasny piasek układający się w fale.',
+      embersInfo: 'Pomarańczowe iskry unoszące się w małych wirach.',
+      calmInfo: 'Powolny dryf w chłodnych barwach, do stron z dłuższym tekstem.',
+      saveHint: 'Zapisane zestawy zostają w tej przeglądarce. Aby przenieść je na inne urządzenie, skopiuj kod.',
+      flowHint: 'Pasma płyną w przeciwnych kierunkach i przenikają się. Kontrast zmienia ich widoczną gęstość. Przy prędkości 0 wiatr i lokalne wiry nadal mogą poruszać ziarnami.',
+      timingHint: 'Wartości w px/klatkę odnoszą się do 60 klatek na sekundę.',
+      horizon: 'Horyzont',
+      gold: 'Złoty pył',
+      dunes: 'Wydmy',
+      embers: 'Żar',
+      calm: 'Cisza',
+      sirocco: 'Sirocco', silver: 'Srebro', aurora: 'Zorza',
+      graphite: 'Grafit', mist: 'Mgła', ink: 'Atrament',
+      motionFlow: 'Przenikające się pasma', flowGroup: 'Przepływ',
+      turbulence: 'Turbulencje', flowScale: 'Skala fal (px)', flowSpeed: 'Prędkość przenikania (px/s)',
+      contrast: 'Kontrast zagęszczeń', streams: 'Liczba strumieni',
+      save: 'Zapisz lokalnie',
+      saved: 'Moje zestawy',
+      remove: 'Usuń',
+      nameHint: 'Nazwa zestawu',
+      effects: 'Głębia i efekty',
+      preview: 'Pełny podgląd',
+      back: 'Pokaż panel',
+      badPreset: 'Nieprawidłowy zestaw lub ustawienia efektów.',
+      saveError: 'Nie udało się zapisać. Sprawdź nazwę lub pamięć przeglądarki.',
+      layers: 'Warstwy głębi',
+      variation: 'Różnorodność kolorów',
+      gradient: 'Gradient tła',
+      fadeTop: 'Wygaszanie od góry',
+      glow: 'Poświata',
+      waves: 'Fale',
+      pointer: 'Podmuch kursora',
+      parallax: 'Paralaksa przewijania',
+      trails: 'Smugi',
+      maxGrains: 'Limit ziaren (0 = brak)',
       title: 'sand-background — konfigurator',
-      intro: 'Animowane tło z migoczących ziarenek piasku. Ustaw je w panelu po prawej: zmiany widać od razu na tej stronie. Poniżej jest gotowy kod do wklejenia na Twoją stronę.',
-      configTitle: 'Twoja konfiguracja',
-      configHint: 'Kod zawiera tylko ustawienia inne niż domyślne.',
+      intro: 'Stwórz animowane tło z migoczących ziaren piasku na canvasie bez dodatkowych bibliotek. Wypróbuj 11 zestawów w jasnym lub ciemnym motywie. Wybierz dryf, podmuchy, burzę albo przenikające się pasma i skopiuj kod na swoją stronę.',
+      configHint: 'Kod zawiera nazwę zestawu i Twoje zmiany. Dla opcji „Oryginał” zawiera tylko zmiany względem ustawień domyślnych.',
       copy: 'Kopiuj kod', copied: 'Skopiowano', selected: 'Zaznaczono: Ctrl+C',
       importTitle: 'Wczytaj swoją konfigurację',
-      importHint: 'Wklej kod skopiowany wcześniej z tej strony, samo wywołanie <code>createSandBackground({ ... })</code> albo sam obiekt ustawień (także JSON). Panel ustawi się według niego, a brakujące ustawienia dostaną wartości domyślne.',
+      importHint: 'Wklej kod skopiowany wcześniej z tej strony, samo wywołanie <code>createSandBackground({ ... })</code> albo sam obiekt ustawień (także JSON). Pominięte ustawienia pochodzą z zestawu wskazanego w kodzie. Jeśli kod nie zawiera nazwy zestawu, obowiązują wartości domyślne biblioteki.',
       importButton: 'Wczytaj',
       importOk: 'Wczytano. Panel i tło pokazują Twoją konfigurację.',
       importWarn: (list) => `Wczytano z uwagami: ${list}.`,
       installTitle: 'Instalacja na Twojej stronie',
-      install1: 'Pobierz plik biblioteki: <a class="button" href="../src/sand-background.js" download>Pobierz sand-background.js</a><br>Wgraj go na serwer, np. do katalogu <code>/js/</code>. Jeśli wybierzesz inne miejsce, wpisz ścieżkę w polu „Ścieżka do pliku” w panelu ustawień. Kod powyżej dopasuje się sam.<br>Możesz też pominąć pobieranie i wpisać jako ścieżkę adres z CDN: <code>https://cdn.jsdelivr.net/npm/sand-background@1/src/sand-background.js</code>',
-      install2: 'Skopiuj kod z sekcji „Twoja konfiguracja” i wklej go na stronie tuż przed <code>&lt;/body&gt;</code>. Biblioteka sama doda tło pod treścią strony.',
-      install3: 'Usuń tło z elementu <code>&lt;body&gt;</code> i z głównych kontenerów strony, które zajmują cały ekran. Biblioteka ustawia kolor tła na <code>&lt;html&gt;</code>, a ziarenka leżą pod treścią (<code>z-index: -1</code>). Każdy element z własnym tłem je zakryje.',
-      install4a: 'Gotowe. Jeśli strona ma przełącznik trybu jasnego i ciemnego, wywołaj przy nim:',
+      fileTab: 'Plik JS',
+      download: 'Pobierz sand-background.js',
+      fileHelp: 'Wgraj plik na serwer i wpisz poniżej jego publiczną ścieżkę.',
+      cdnHelp: 'Przeglądarka pobierze moduł z jsDelivr. Ta metoda nie wymaga narzędzi do budowania projektu.',
+      npmHelp: 'W katalogu projektu uruchom polecenie instalacji.',
+      npmUsage: 'Wklej poniższy kod JavaScript do modułu startowego aplikacji. Uruchom go w przeglądarce, gdy <code>document.body</code> jest już dostępne.',
+      htmlUsage: 'Wklej ten kod tuż przed <code>&lt;/body&gt;</code>.',
+      moreTitle: 'Tło w CSS i przełączanie motywu',
+      cssHelp: 'Usuń tło z elementu <code>&lt;body&gt;</code> i z głównych kontenerów strony, które zajmują cały ekran. Domyślnie biblioteka ustawia kolor tła na <code>&lt;html&gt;</code> i umieszcza canvas pod treścią (<code>z-index: -1</code>). Aby ustawić kolor w CSS, użyj <code>setPageBackground: false</code> i nadaj tło elementowi <code>html</code>.',
+      install4a: 'W obsłudze przełącznika motywu wywołaj tę metodę.',
       install4code: "sand.setTheme('light'); // albo 'dark'",
-      install4b: 'Żeby tło samo szło za ustawieniem systemu, dopisz pod kodem:',
-      installNote: 'Kod używa <code>&lt;script type="module"&gt;</code>, więc strona musi być otwarta przez serwer (http/https), a nie bezpośrednio z dysku (<code>file://</code>).',
+      install4b: 'Aby motyw zmieniał się razem z ustawieniem systemowym, dodaj te linie w tym samym module po utworzeniu obiektu <code>sand</code>.',
+      installNote: 'Otwórz stronę przez HTTP lub HTTPS. Pozostaw przezroczyste tło elementu <code>body</code> i kontenerów pełnoekranowych, żeby było widać ziarna.',
       exampleLink: 'Gotowa strona z dodanym tłem: <a href="example.html">example.html</a>.',
       themeTitle: 'Motyw', themeHint: 'Kolory poniżej dotyczą wybranego motywu. Ustaw oba warianty.',
       themeDark: 'Ciemny', themeLight: 'Jasny',
-      fileTitle: 'Plik', path: 'Ścieżka do pliku',
+      path: 'Ścieżka do pliku',
       pause: 'Pauza', resume: 'Wznów', reset: 'Przywróć domyślne',
-      groupGrains: 'Ziarenka', groupMotion: 'Ruch', groupAdvanced: 'Zaawansowane',
+      groupGrains: 'Ziarenka', groupMotion: 'Ruch', groupDynamics: 'Wiatr i migotanie', groupAdvanced: 'Zaawansowane',
       background: 'Kolor tła', grain: 'Kolor ziarenek', themeOpacity: 'Mnożnik krycia ziarenek',
-      density: 'Gęstość',
+      density: 'Gęstość (ziarna na piksel)',
       smallMin: 'Małe: min. wielkość (px)', smallMax: 'Małe: maks. wielkość (px)',
       largeMin: 'Duże: min. wielkość (px)', largeMax: 'Duże: maks. wielkość (px)',
       largeChance: 'Udział dużych ziarenek',
@@ -252,7 +410,7 @@ dark.addEventListener('change', (e) =&gt; sand.setTheme(e.matches ? 'dark' : 'li
       bottomBias: 'Skupienie u dołu (1 = równo)',
       flickerMin: 'Migotanie: najciemniej', flickerSpeedMin: 'Migotanie: min. tempo', flickerSpeedMax: 'Migotanie: maks. tempo',
       windX: 'Wiatr poziomo (px/klatkę)', windY: 'Wiatr pionowo (px/klatkę)', windJitter: 'Losowość ruchu',
-      motion: 'Rodzaj ruchu', motionDrift: 'Losowy dryf', motionGusts: 'Podmuchy wiatru (grupami)', motionStorm: 'Zderzające się podmuchy i wiry',
+      motion: 'Rodzaj ruchu', motionDrift: 'Losowy dryf', motionGusts: 'Podmuchy wiatru (grupami)', motionStorm: 'Burza z wirami',
       swirlCount: 'Wiry: ile naraz', swirlRadius: 'Wiry: promień (px)', swirlStrength: 'Wiry: tempo kręcenia (px/klatkę)', swirlLifeMin: 'Wiry: życie min. (s)', swirlLifeMax: 'Wiry: życie maks. (s)',
       gustStrength: 'Podmuchy: siła (px/klatkę)', gustSize: 'Podmuchy: długość (px)', gustSpeed: 'Podmuchy: tempo (px/s)', gustSway: 'Podmuchy: skos',
       lifeMin: 'Życie ziarenka: min. (s)', lifeMax: 'Życie ziarenka: maks. (s)',
@@ -300,7 +458,13 @@ dark.addEventListener('change', (e) =&gt; sand.setTheme(e.matches ? 'dark' : 'li
   /* ---------- Stan ---------- */
   // `container` is a DOM element, not a setting to save: the configurator skips it.
   const { container, ...defaults } = DEFAULTS;
+  let preset = '';
   let config = clone(defaults);
+  const presetBase = name => {
+    if (!name) return defaults;
+    const { container, ...base } = resolveOptions({ preset: name });
+    return base;
+  };
   let paused = false;
   let importResult = null; // { ok, warnings } or { error }, translated on every render
   const sand = createSandBackground(config);
@@ -308,6 +472,33 @@ dark.addEventListener('change', (e) =&gt; sand.setTheme(e.matches ? 'dark' : 'li
   /* ---------- Field definitions (one place: add an entry and the field appears in the panel) ---------- */
   // `label` and `options` are translation keys from I18N.
   const GROUPS = [
+    ['groupMotion', [
+      { path: 'motion', label: 'motion', type: 'select', options: [
+        ['drift', 'motionDrift'],
+        ['gusts', 'motionGusts'],
+        ['storm', 'motionStorm'],
+        ['flow', 'motionFlow'],
+      ] },
+    ]],
+    ['flowGroup', [
+      { path: 'flow.turbulence', label: 'turbulence', min: 0, max: 3, step: 0.05 },
+      { path: 'flow.scale', label: 'flowScale', min: 80, max: 1000, step: 10 },
+      { path: 'flow.speed', label: 'flowSpeed', min: 0, max: 200, step: 1 },
+      { path: 'flow.contrast', label: 'contrast', min: 0, max: 1, step: 0.01 },
+      { path: 'flow.streams', label: 'streams', min: 1, max: 6, step: 1 },
+    ]],
+    ['effects', [
+      { path: 'layers', label: 'layers', min: 1, max: 8, step: 1 },
+      { path: 'variation', label: 'variation', min: 0, max: 1, step: 0.01 },
+      { path: 'gradient', label: 'gradient', min: 0, max: 1, step: 0.01 },
+      { path: 'fadeTop', label: 'fadeTop', min: 0, max: 1, step: 0.01 },
+      { path: 'glow', label: 'glow', min: 0, max: 1, step: 0.01 },
+      { path: 'waves', label: 'waves', min: 0, max: 1, step: 0.01 },
+      { path: 'pointer', label: 'pointer', min: 0, max: 1, step: 0.01 },
+      { path: 'parallax', label: 'parallax', min: 0, max: 1, step: 0.01 },
+      { path: 'trails', label: 'trails', min: 0, max: 1, step: 0.01 },
+      { path: 'maxGrains', label: 'maxGrains', min: 0, max: 40000, step: 500 },
+    ]],
     ['groupGrains', [
       { path: 'density', label: 'density', min: 0.0005, max: 0.012, step: 0.0005 },
       { path: 'size.small.0', label: 'smallMin', min: 0.2, max: 3, step: 0.1 },
@@ -325,18 +516,13 @@ dark.addEventListener('change', (e) =&gt; sand.setTheme(e.matches ? 'dark' : 'li
       { path: 'opacity.range', label: 'opacityRange', min: 0, max: 1, step: 0.01 },
       { path: 'bottomBias', label: 'bottomBias', min: 0.5, max: 5, step: 0.1 },
     ]],
-    ['groupMotion', [
+    ['groupDynamics', [
       { path: 'flicker.min', label: 'flickerMin', min: 0, max: 1, step: 0.01 },
       { path: 'flicker.speed.0', label: 'flickerSpeedMin', min: 0, max: 6, step: 0.1 },
       { path: 'flicker.speed.1', label: 'flickerSpeedMax', min: 0, max: 6, step: 0.1 },
       { path: 'wind.x', label: 'windX', min: -0.5, max: 0.5, step: 0.01 },
       { path: 'wind.y', label: 'windY', min: -0.5, max: 0.5, step: 0.01 },
       { path: 'wind.jitter', label: 'windJitter', min: 0, max: 0.3, step: 0.01 },
-      { path: 'motion', label: 'motion', type: 'select', options: [
-        ['drift', 'motionDrift'],
-        ['gusts', 'motionGusts'],
-        ['storm', 'motionStorm'],
-      ] },
       { path: 'gusts.strength', label: 'gustStrength', min: 0, max: 2, step: 0.05 },
       { path: 'gusts.size', label: 'gustSize', min: 100, max: 1200, step: 10 },
       { path: 'gusts.speed', label: 'gustSpeed', min: 10, max: 600, step: 10 },
@@ -410,24 +596,43 @@ dark.addEventListener('change', (e) =&gt; sand.setTheme(e.matches ? 'dark' : 'li
     return wrap;
   }
 
+  function updateMotionFields() {
+    const { motion } = config;
+    document.querySelectorAll('#fields [data-for]').forEach(el => {
+      el.hidden = !el.dataset.for.split(' ').includes(motion);
+    });
+  }
+
   function renderFields() {
     const root = document.getElementById('fields');
     root.replaceChildren();
     for (const [title, fields] of GROUPS) {
       const group = document.createElement('div');
       group.className = 'group';
+      if (title === 'flowGroup') group.dataset.for = 'flow';
       const h = document.createElement('h3');
       h.textContent = t(title);
       group.append(h);
+      if (title === 'flowGroup' || title === 'groupDynamics') {
+        const hint = document.createElement('p');
+        hint.className = 'hint';
+        hint.textContent = t(title === 'flowGroup' ? 'flowHint' : 'timingHint');
+        group.append(hint);
+      }
       for (const f of fields) {
-        group.append(makeField(f, get(config, f.path), (v) => {
+        const field = makeField(f, get(config, f.path), (v) => {
           set(config, f.path, v);
           sand.update(clone(config));
+          if (f.path === 'motion') updateMotionFields();
           renderOutput();
-        }));
+        });
+        if (f.path.startsWith('gusts.')) field.dataset.for = 'gusts storm';
+        if (f.path.startsWith('swirls.')) field.dataset.for = 'storm';
+        group.append(field);
       }
       root.append(group);
     }
+    updateMotionFields();
   }
 
   function renderThemeFields() {
@@ -466,8 +671,124 @@ dark.addEventListener('change', (e) =&gt; sand.setTheme(e.matches ? 'dark' : 'li
     renderOutput();
   }
 
+  // Paint small swatches once. Only CSS animates them, keeping one live simulation.
+  function swatch(options) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 360;
+    canvas.height = 116;
+    const ctx = canvas.getContext('2d');
+    const theme = options.themes[options.theme];
+    ctx.fillStyle = theme.background;
+    ctx.fillRect(0, 0, 360, 116);
+    ctx.fillStyle = rgbToHex(theme.grain);
+    for (let i = 0; i < 80 + options.density * 55000; i++) {
+      const y = 1 - Math.random() ** options.bottomBias;
+      const size = Math.random() * 2 + (options.glow || 0.3);
+      ctx.globalAlpha = (0.25 + Math.random() * 0.75) * Math.min(1, y / (options.fadeTop || 0.01));
+      const x = Math.random() * 360;
+      if (options.motion === 'flow') {
+        const phase = i % options.flow.streams;
+        ctx.globalAlpha *= 0.2 + 0.8 * Math.cos(y * 6 + Math.sin(x / 55 + phase) + phase * 0.65) ** 4;
+      }
+      ctx.fillRect(x, y * 116, size, size);
+    }
+    const wrap = document.createElement('span');
+    wrap.style.backgroundColor = theme.background;
+    wrap.append(canvas);
+    return wrap;
+  }
+
+  const saved = document.getElementById('saved');
+  const inputName = document.getElementById('preset-name');
+  const remove = document.getElementById('remove');
+  const saveStatus = document.getElementById('save-status');
+  const storageKey = 'sand-presets-v1';
+  let personal = new Map();
+  try {
+    personal = new Map(JSON.parse(localStorage.getItem(storageKey) || '[]'));
+  } catch { /* Storage may be disabled. */ }
+
+  function renderSaved(selected = '') {
+    saved.replaceChildren(new Option(t('saved'), ''));
+    for (const name of personal.keys()) saved.add(new Option(name, name));
+    saved.value = selected;
+    saved.hidden = !personal.size;
+    remove.hidden = !selected;
+  }
+
+  function describePreset() {
+    const key = preset || 'original';
+    document.getElementById('preset-description').textContent =
+      t('baseLabel') + ' ' + t(key) + ' — ' + t(key + 'Info');
+  }
+
+  function renderPresets() {
+    describePreset();
+    const gallery = document.getElementById('presets');
+    gallery.replaceChildren();
+    for (const name of ['', ...Object.keys(PRESETS)]) {
+      const button = document.createElement('button');
+      button.dataset.preset = name;
+      button.title = t((name || 'original') + 'Info');
+      button.setAttribute('aria-pressed', String(name === preset));
+      button.append(swatch(presetBase(name)), t(name || 'original'));
+      button.onclick = () => {
+        applyConfig(clone(presetBase(name)), name);
+      };
+      gallery.append(button);
+    }
+    inputName.placeholder = t('nameHint');
+    inputName.setAttribute('aria-label', t('nameHint'));
+    saved.setAttribute('aria-label', t('saved'));
+    renderSaved(saved.value);
+  }
+
+  function persist(next, selected) {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify([...next]));
+      personal = next;
+      renderSaved(selected);
+      inputName.value = '';
+      saveStatus.textContent = '';
+    } catch {
+      saveStatus.textContent = t('saveError');
+    }
+  }
+
+  document.getElementById('personal').onsubmit = event => {
+    event.preventDefault();
+    const name = inputName.value.trim();
+    if (!name || personal.has(name)) {
+      saveStatus.textContent = t('saveError');
+      return;
+    }
+    persist(new Map(personal).set(name, JSON.stringify(exportConfig())), name);
+  };
+  saved.onchange = () => {
+    remove.hidden = !saved.value;
+    const selected = saved.value;
+    if (selected) {
+      loadConfig(personal.get(selected));
+      renderSaved(selected);
+    }
+  };
+  remove.onclick = () => {
+    const next = new Map(personal);
+    next.delete(saved.value);
+    persist(next, '');
+  };
+
+  const preview = document.getElementById('preview');
+  preview.onclick = () => {
+    preview.textContent = t(document.body.classList.toggle('preview') ? 'back' : 'preview');
+  };
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && document.body.classList.contains('preview')) preview.click();
+  });
+
   /* ---------- Language ---------- */
   function renderTexts() {
+    renderPresets();
     document.documentElement.lang = lang;
     document.title = t('title');
     // I18N texts are ours, so they may contain markup (<code>, links).
@@ -508,20 +829,53 @@ dark.addEventListener('change', (e) =&gt; sand.setTheme(e.matches ? 'dark' : 'li
       .replace(/\[\s*([^\[\]{}]*?)\s*\]/g, (_, inner) => `[${inner.replace(/\s+/g, ' ')}]`); // tablice w jednej linii
   }
 
-  function renderOutput() {
-    const changes = diff(config, defaults) || {};
-    const path = document.getElementById('path').value.trim() || '/js/sand-background.js';
-    const args = Object.keys(changes).length ? toJs(changes).replace(/\n/g, '\n  ') : '';
-    document.getElementById('output').textContent =
-`<script type="module">
-  import { createSandBackground } from '${path}';
-
-  const sand = createSandBackground(${args});
-<\/script>`;
+  function exportConfig() {
+    return { ...(preset ? { preset } : {}), ...diff(config, presetBase(preset)) };
   }
 
-  /* ---------- Przyciski ---------- */
-  document.getElementById('path').addEventListener('input', renderOutput);
+  const cdnUrl = 'https://cdn.jsdelivr.net/npm/sand-background@1.1.0/src/sand-background.js';
+  const tabs = [...document.querySelectorAll('#methods [role="tab"]')];
+  const filePath = document.getElementById('path');
+  let method = 'file';
+
+  function selectMethod(next) {
+    method = next;
+    for (const tab of tabs) {
+      const id = tab.getAttribute('aria-controls');
+      const active = id === method;
+      tab.setAttribute('aria-selected', String(active));
+      tab.tabIndex = active ? 0 : -1;
+      document.getElementById(id).hidden = !active;
+    }
+    document.getElementById('html-usage').hidden = method === 'npm';
+    renderOutput();
+  }
+
+  tabs.forEach((tab, index) => {
+    tab.onclick = () => selectMethod(tab.getAttribute('aria-controls'));
+    tab.onkeydown = event => {
+      const positions = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: tabs.length - 1 };
+      if (!Object.hasOwn(positions, event.key)) return;
+      event.preventDefault();
+      const target = tabs[(positions[event.key] + tabs.length) % tabs.length];
+      target.focus();
+      target.click();
+    };
+  });
+
+  function renderOutput() {
+    const changes = exportConfig();
+    const path = method === 'npm' ? 'sand-background' : method === 'cdn' ? cdnUrl
+      : filePath.value.trim() || filePath.defaultValue;
+    const args = Object.keys(changes).length ? toJs(changes) : '';
+    const specifier = JSON.stringify(path).slice(1, -1).replaceAll("'", "\\'").replaceAll('<', '\\x3c');
+    const js = `import { createSandBackground } from '${specifier}';\n\nconst sand = createSandBackground(${args});`;
+    document.getElementById('output').textContent = method === 'npm' ? js
+      : `<script type="module">\n  ${js.replaceAll('\n', '\n  ')}\n<\/script>`;
+    document.getElementById('copy').textContent = t('copy');
+  }
+
+  filePath.addEventListener('input', renderOutput);
 
   document.getElementById('copy').onclick = async (e) => {
     const text = document.getElementById('output').textContent;
@@ -537,6 +891,7 @@ dark.addEventListener('change', (e) =&gt; sand.setTheme(e.matches ? 'dark' : 'li
 
   document.getElementById('pause').onclick = (e) => {
     paused = !paused;
+    document.body.classList.toggle('paused', paused);
     paused ? sand.pause() : sand.resume();
     e.target.textContent = t(paused ? 'resume' : 'pause');
   };
@@ -551,9 +906,19 @@ dark.addEventListener('change', (e) =&gt; sand.setTheme(e.matches ? 'dark' : 'li
   }
 
   /* ---------- Loading your own configuration ---------- */
-  function applyConfig(next) {
+  function applyConfig(next, name = '') {
+    try {
+      sand.update(clone(next));
+    } catch {
+      throw fail('badPreset');
+    }
     config = next;
-    sand.update(clone(config));
+    preset = name;
+    describePreset();
+    renderSaved();
+    document.querySelectorAll('#presets button').forEach(button => {
+      button.setAttribute('aria-pressed', String(button.dataset.preset === name));
+    });
     renderFields();
     selectTheme(config.theme);
   }
@@ -627,15 +992,16 @@ dark.addEventListener('change', (e) =&gt; sand.setTheme(e.matches ? 'dark' : 'li
     return out;
   }
 
-  function sanitizeThemes(themes, warnings) {
-    const out = clone(defaults.themes);
+  function sanitizeThemes(themes, warnings, baseThemes) {
+    const out = clone(baseThemes);
     if (typeOf(themes) !== 'object') {
       warnings.push(['wThemes']);
       return out;
     }
     for (const [name, theme] of Object.entries(themes)) {
       // A new theme gets its missing fields from the dark theme.
-      const base = out[name] || defaults.themes.dark;
+      if (name === '__proto__') continue;
+      const base = Object.hasOwn(out, name) ? out[name] : defaults.themes.dark;
       const th = sanitize(theme, base, `themes.${name}`, warnings);
       if (!isHex(th.background)) {
         warnings.push(['wBackground', { name, value: base.background }]);
@@ -664,12 +1030,17 @@ dark.addEventListener('change', (e) =&gt; sand.setTheme(e.matches ? 'dark' : 'li
       warnings.push(['wContainer']);
       delete parsed.container;
     }
-    const { themes, ...rest } = parsed;
-    const { themes: _defaultThemes, ...baseWithoutThemes } = defaults;
+    const { themes, preset: name = '', ...rest } = parsed;
+    if (typeof name !== 'string' || (name && !Object.hasOwn(PRESETS, name))) throw fail('badPreset');
+    const { themes: baseThemes, ...baseWithoutThemes } = presetBase(name);
     const next = sanitize(rest, baseWithoutThemes, '', warnings);
-    next.themes = themes === undefined ? clone(defaults.themes) : sanitizeThemes(themes, warnings);
+    if (next.density < 0 || next.density > 0.1) {
+      warnings.push(['wType', { path: 'density' }]);
+      next.density = baseWithoutThemes.density;
+    }
+    next.themes = themes === undefined ? clone(baseThemes) : sanitizeThemes(themes, warnings, baseThemes);
 
-    if (!next.themes[next.theme]) {
+    if (!Object.hasOwn(next.themes, next.theme)) {
       warnings.push(['wTheme', { name: next.theme, fallback: defaults.theme }]);
       next.theme = defaults.theme;
     }
@@ -677,18 +1048,23 @@ dark.addEventListener('change', (e) =&gt; sand.setTheme(e.matches ? 'dark' : 'li
       warnings.push(['wShape', { name: next.shape, fallback: defaults.shape }]);
       next.shape = defaults.shape;
     }
-    if (!['drift', 'gusts', 'storm'].includes(next.motion)) {
+    if (!['drift', 'gusts', 'storm', 'flow'].includes(next.motion)) {
       warnings.push(['wMotion', { name: next.motion, fallback: defaults.motion }]);
       next.motion = defaults.motion;
     }
 
     // The path from the import line, if the whole code was pasted.
     const path = text.match(/import\s*\{[^}]*\}\s*from\s*['"]([^'"]+)['"]/);
-    if (path) document.getElementById('path').value = path[1];
 
     // Key order as in DEFAULTS, so the generated code looks the same as the pasted one.
     const ordered = Object.fromEntries(Object.keys(defaults).map((key) => [key, next[key]]));
-    applyConfig(ordered);
+    applyConfig(ordered, name);
+    if (path) {
+      const source = path[1];
+      const nextMethod = source === cdnUrl ? 'cdn' : source === 'sand-background' ? 'npm' : 'file';
+      if (nextMethod === 'file') filePath.value = source;
+      selectMethod(nextMethod);
+    }
     return warnings;
   }
 
@@ -711,6 +1087,7 @@ dark.addEventListener('change', (e) =&gt; sand.setTheme(e.matches ? 'dark' : 'li
     renderImportStatus();
   };
 
+  selectMethod('cdn');
   renderTexts();
   renderFields();
   selectTheme(config.theme);
